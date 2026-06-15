@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Wind & Fisherman Interactive Quiz" />
+  <meta property="og:title" content="Wind & Fisherman Interactive Quiz" />
+  <meta property="og:description" content="실시간 클릭형 영어 단어·리딩·스피킹 퀴즈" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="__PUBLIC_URL__" />
+  <title>Wind & Fisherman Interactive Quiz</title>
+  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #687187;
+      --line: #e4e8f2;
+      --brand: #2563eb;
+      --brand-soft: #eaf1ff;
+      --good: #16a34a;
+      --good-soft: #eaf8ef;
+      --bad: #dc2626;
+      --bad-soft: #feecec;
+      --hint: #fff8db;
+      --hint-line: #f4c430;
+      --shadow: 0 18px 45px rgba(17, 24, 39, 0.10);
+      --radius: 18px;
+    }
+    [data-theme="dark"] {
+      --bg: #101522;
+      --panel: #161d2f;
+      --text: #f3f6ff;
+      --muted: #aeb8d0;
+      --line: #2b354e;
+      --brand: #7aa2ff;
+      --brand-soft: #1f2d50;
+      --good: #44d27b;
+      --good-soft: #183725;
+      --bad: #ff6b6b;
+      --bad-soft: #3d2024;
+      --hint: #332d12;
+      --hint-line: #ffd84d;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.30);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, input { font-family: inherit; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 290px 1fr; }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      padding: 22px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .brand-icon { width: 44px; height: 44px; border-radius: 14px; background: var(--brand-soft); display: grid; place-items: center; font-size: 24px; }
+    .brand h1 { font-size: 19px; margin: 0; line-height: 1.22; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .lesson-list { display: grid; gap: 10px; }
+    .lesson-btn {
+      width: 100%; text-align: left; padding: 14px; border-radius: 16px;
+      border: 1px solid var(--line); background: transparent; color: var(--text);
+      cursor: pointer; transition: 0.18s ease;
+    }
+    .lesson-btn:hover, .lesson-btn.active { border-color: var(--brand); background: var(--brand-soft); }
+    .lesson-title { display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+    .lesson-desc { margin-top: 6px; font-size: 13px; color: var(--muted); }
+    .score-pill { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+    .main { padding: 26px; max-width: 1100px; width: 100%; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 18px; }
+    .mobile-menu, .icon-btn, .primary-btn, .secondary-btn, .share-btn {
+      border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); cursor: pointer;
+      min-height: 42px; padding: 10px 13px; font-weight: 700;
+    }
+    .mobile-menu { display: none; }
+    .icon-btn:hover, .mobile-menu:hover, .secondary-btn:hover, .share-btn:hover { border-color: var(--brand); }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .header-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .header-card h2 { margin: 0; font-size: 24px; }
+    .header-card p { margin: 8px 0 0; color: var(--muted); }
+    .progress-wrap { margin-top: 16px; height: 12px; border-radius: 999px; background: var(--brand-soft); overflow: hidden; }
+    .progress-bar { height: 100%; width: 0%; background: var(--brand); transition: width .25s ease; }
+    .quiz-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+    .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 800; padding: 7px 11px; }
+    .counter { color: var(--muted); font-weight: 700; }
+    .passage { white-space: pre-line; border-left: 5px solid var(--brand); background: var(--brand-soft); border-radius: 14px; padding: 14px 16px; margin: 12px 0 18px; line-height: 1.55; color: var(--text); }
+    .question { font-size: 24px; line-height: 1.38; font-weight: 900; margin: 10px 0 18px; }
+    .keyword-blue { color: var(--brand); }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .option { text-align: left; border: 2px solid var(--line); background: var(--panel); color: var(--text); padding: 15px; border-radius: 15px; cursor: pointer; transition: .16s ease; font-size: 17px; font-weight: 800; min-height: 62px; }
+    .option:not(:disabled):hover { transform: translateY(-1px); border-color: var(--brand); }
+    .option.correct { border-color: var(--good); background: var(--good-soft); color: var(--text); }
+    .option.wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--text); }
+    .option:disabled { cursor: default; }
+    .tools { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .primary-btn { background: var(--brand); border-color: var(--brand); color: white; }
+    .primary-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .hint-box { display: none; margin-top: 12px; padding: 13px 14px; background: var(--hint); border-left: 5px solid var(--hint-line); border-radius: 12px; line-height: 1.55; font-weight: 700; }
+    .hint-box.show { display: block; }
+    .rationales { display: none; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .rationales.show { display: grid; gap: 8px; }
+    .rationale { padding: 11px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); line-height: 1.45; }
+    .rationale.good { border-color: var(--good); background: var(--good-soft); }
+    .rationale.bad.selected { border-color: var(--bad); background: var(--bad-soft); }
+    .result-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+    .result-score { font-size: 46px; font-weight: 950; margin: 8px 0; }
+    .review-list { display: grid; gap: 10px; margin-top: 18px; }
+    .review-item { border: 1px solid var(--line); border-radius: 14px; padding: 13px; background: var(--bg); }
+    .review-item strong { display: block; margin-bottom: 6px; }
+    .review-ok { color: var(--good); font-weight: 900; }
+    .review-no { color: var(--bad); font-weight: 900; }
+    .share-panel { display: none; margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+    .share-panel.show { display: block; }
+    .share-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .share-output { margin-top: 12px; font-size: 13px; color: var(--muted); word-break: break-all; }
+    .status-box { margin-top: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; line-height: 1.5; color: var(--muted); }
+    .status-box strong { color: var(--text); }
+    .status-box.warn { border-color: #f59e0b; background: rgba(245, 158, 11, .10); }
+    .status-box.ok { border-color: var(--good); background: var(--good-soft); }
+    .qr { margin-top: 12px; display: none; }
+    .qr.show { display: block; }
+    .qr img { width: 160px; height: 160px; border-radius: 10px; border: 1px solid var(--line); background: white; padding: 8px; }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 19; }
+    .overlay.show { display: block; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111827; color: #fff; padding: 12px 16px; border-radius: 999px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: .2s ease; z-index: 30; font-weight: 800; }
+    .toast.show { opacity: 1; }
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; left: -310px; width: 290px; transition: .22s ease; }
+      .sidebar.open { left: 0; }
+      .mobile-menu { display: inline-flex; align-items: center; }
+      .main { padding: 16px; }
+      .topbar { align-items: flex-start; }
+      .header-row { flex-direction: column; }
+      .options { grid-template-columns: 1fr; }
+      .question { font-size: 21px; }
+      .share-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay" id="overlay"></div>
+  <div class="toast" id="toast">완료되었습니다.</div>
+  <div class="app" data-theme="light" id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🌬️</div>
+        <div>
+          <h1 id="appTitle">Wind Quiz</h1>
+          <p id="appSubtitle">SET A · SET B · SET C</p>
+        </div>
+      </div>
+      <div class="lesson-list" id="lessonList"></div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <button class="mobile-menu" id="menuBtn">☰ 메뉴</button>
+        <div></div>
+        <div class="top-actions">
+          <button class="icon-btn" id="themeBtn" title="라이트/다크 모드">🌙 다크모드</button>
+          <button class="icon-btn" id="shareToggleBtn" title="공유하기">🔗 공유하기</button>
+        </div>
+      </div>
+
+      <section class="header-card">
+        <div class="header-row">
+          <div>
+            <h2 id="lessonTitle">SET A</h2>
+            <p id="lessonDesc">Vocabulary 5 · Reading 10 · Speaking 5</p>
+          </div>
+          <div class="counter" id="progressText">1 / 20</div>
+        </div>
+        <div class="progress-wrap" aria-label="진행률">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="share-panel" id="sharePanel">
+          <div class="share-grid">
+            <button class="share-btn" id="kakaoBtn">💬 카카오톡</button>
+            <button class="share-btn" id="copyBtn">📋 링크 복사</button>
+            <button class="share-btn" id="tinyBtn">✂️ TinyURL</button>
+            <button class="share-btn" id="qrBtn">▦ QR 코드</button>
+          </div>
+          <div class="share-output" id="shareOutput">배포된 웹 주소에서 공유 기능을 사용할 수 있습니다. 로컬 파일(file://)에서는 카카오·TinyURL 공유가 제한될 수 있습니다.</div>
+          <div class="status-box" id="envStatus"></div>
+          <div class="qr" id="qrBox"><img alt="퀴즈 공유 QR 코드" id="qrImg" /></div>
+        </div>
+      </section>
+
+      <section id="content"></section>
+    </main>
+  </div>
+
+  <script type="application/json" id="quiz-data">
+{
+  "title": "Wind & Fisherman Interactive Quiz",
+  "subtitle": "SET A · SET B · SET C",
+  "kakaoJsKey": "__KAKAO_JS_KEY__",
+  "publicUrl": "__PUBLIC_URL__",
+  "lessons": [
+    {
+      "id": "set-a",
+      "title": "SET A",
+      "description": "Vocabulary 5 · Reading 10 · Speaking 5",
+      "questions": [
+        {
+          "section": "Vocabulary",
+          "question": "a thing that you do for interest and to achieve a specific aim",
+          "choices": [
+            "windy",
+            "activity",
+            "umbrella",
+            "roof"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 흥미를 위해 하거나 특정한 목적을 이루기 위해 하는 것",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'windy'는 '바람이 많이 부는'라는 뜻으로, 정답 'activity'와 의미가 다릅니다.",
+            "정답입니다. 'activity'는 흥미나 목적을 위해 하는 활동을 뜻합니다.",
+            "오답입니다. 'umbrella'는 '우산'라는 뜻으로, 정답 'activity'와 의미가 다릅니다.",
+            "오답입니다. 'roof'는 '지붕'라는 뜻으로, 정답 'activity'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to move lightly and quickly as when a bird or insect moves its wings",
+          "choices": [
+            "hold",
+            "lift",
+            "flutter",
+            "shake"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 새나 곤충이 날개를 움직일 때처럼 가볍고 빠르게 움직이다",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'hold'는 '잡다/유지하다'라는 뜻으로, 정답 'flutter'와 의미가 다릅니다.",
+            "오답입니다. 'lift'는 '들어 올리다'라는 뜻으로, 정답 'flutter'와 의미가 다릅니다.",
+            "정답입니다. 'flutter'는 깃발이나 날개가 가볍게 펄럭이는 동작을 뜻합니다.",
+            "오답입니다. 'shake'는 '흔들다'라는 뜻으로, 정답 'flutter'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "the structure that covers the top of a building, vehicle, etc.",
+          "choices": [
+            "roof",
+            "kite",
+            "flag",
+            "weather"
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 건물이나 차량 등의 맨 위를 덮는 구조물",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 'roof'는 건물이나 차량 위를 덮는 지붕을 뜻합니다.",
+            "오답입니다. 'kite'는 '연'라는 뜻으로, 정답 'roof'와 의미가 다릅니다.",
+            "오답입니다. 'flag'는 '깃발'라는 뜻으로, 정답 'roof'와 의미가 다릅니다.",
+            "오답입니다. 'weather'는 '날씨'라는 뜻으로, 정답 'roof'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to like or get pleasure from something",
+          "choices": [
+            "promise",
+            "enjoy",
+            "happen",
+            "forget"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 무언가를 좋아하거나 그것에서 즐거움을 얻다",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'promise'는 '약속하다/약속'라는 뜻으로, 정답 'enjoy'와 의미가 다릅니다.",
+            "정답입니다. 'enjoy'는 좋아하고 즐기다는 뜻입니다.",
+            "오답입니다. 'happen'는 '일어나다'라는 뜻으로, 정답 'enjoy'와 의미가 다릅니다.",
+            "오답입니다. 'forget'는 '잊다'라는 뜻으로, 정답 'enjoy'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to tell somebody that you will definitely do or not do something",
+          "choices": [
+            "catch",
+            "go by",
+            "promise",
+            "die"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 누군가에게 어떤 일을 반드시 하거나 하지 않겠다고 말하다",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'catch'는 '잡다'라는 뜻으로, 정답 'promise'와 의미가 다릅니다.",
+            "오답입니다. 'go by'는 '지나가다'라는 뜻으로, 정답 'promise'와 의미가 다릅니다.",
+            "정답입니다. 'promise'는 반드시 하겠다고 말하는 약속을 뜻합니다.",
+            "오답입니다. 'die'는 '죽다'라는 뜻으로, 정답 'promise'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 1",
+          "question": "What is the reading about?",
+          "choices": [
+            "Rain",
+            "Airplanes",
+            "Wind",
+            "Kites"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 이 글은 무엇에 관한 글인가요?",
+          "passage": "Wind Blows!\nWind is moving air.\nWe can't see the wind.\nBut we can see what the wind does.\nWind makes flags flutter.\nWind holds kites in the sky.\nWind shakes leaves on trees.\nStrong wind turns an umbrella inside out.\nVery fast wind can lift a roof off a house.",
+          "rationales": [
+            "오답입니다. 'Rain'는 '비'라는 뜻으로, 정답 'Wind'와 의미가 다릅니다.",
+            "오답입니다. 'Airplanes'는 '비행기'라는 뜻으로, 정답 'Wind'와 의미가 다릅니다.",
+            "정답입니다. 글 전체가 바람이 하는 일에 대해 설명하고 있으므로 'Wind'가 맞습니다.",
+            "오답입니다. 'Kites'는 '연'라는 뜻으로, 정답 'Wind'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 1",
+          "question": "What makes flags flutter?",
+          "choices": [
+            "Rain",
+            "Wind",
+            "Snow",
+            "Sunshine"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 무엇이 깃발을 펄럭이게 하나요?",
+          "passage": "Wind Blows!\nWind is moving air.\nWe can't see the wind.\nBut we can see what the wind does.\nWind makes flags flutter.\nWind holds kites in the sky.\nWind shakes leaves on trees.\nStrong wind turns an umbrella inside out.\nVery fast wind can lift a roof off a house.",
+          "rationales": [
+            "오답입니다. 'Rain'는 '비'라는 뜻으로, 정답 'Wind'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'Wind makes flags flutter.'라고 되어 있습니다.",
+            "오답입니다. 'Snow'는 '눈'라는 뜻으로, 정답 'Wind'와 의미가 다릅니다.",
+            "오답입니다. 'Sunshine'는 '햇빛'라는 뜻으로, 정답 'Wind'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 1",
+          "question": "What does wind hold in the sky?",
+          "choices": [
+            "Leaves",
+            "Umbrellas",
+            "Kites",
+            "Roofs"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 바람은 하늘에서 무엇을 붙잡아 두나요?",
+          "passage": "Wind Blows!\nWind is moving air.\nWe can't see the wind.\nBut we can see what the wind does.\nWind makes flags flutter.\nWind holds kites in the sky.\nWind shakes leaves on trees.\nStrong wind turns an umbrella inside out.\nVery fast wind can lift a roof off a house.",
+          "rationales": [
+            "오답입니다. 'Leaves'는 '나뭇잎'라는 뜻으로, 정답 'Kites'와 의미가 다릅니다.",
+            "오답입니다. 'Umbrellas'는 '우산'라는 뜻으로, 정답 'Kites'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'Wind holds kites in the sky.'라고 되어 있습니다.",
+            "오답입니다. 'Roofs'는 '지붕'라는 뜻으로, 정답 'Kites'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 1",
+          "question": "Strong wind turns an umbrella ________.",
+          "choices": [
+            "upside down",
+            "inside out",
+            "around",
+            "over"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 강한 바람은 우산을 ________ 만듭니다.",
+          "passage": "Wind Blows!\nWind is moving air.\nWe can't see the wind.\nBut we can see what the wind does.\nWind makes flags flutter.\nWind holds kites in the sky.\nWind shakes leaves on trees.\nStrong wind turns an umbrella inside out.\nVery fast wind can lift a roof off a house.",
+          "rationales": [
+            "오답입니다. 'upside down'는 '거꾸로'라는 뜻으로, 정답 'inside out'와 의미가 다릅니다.",
+            "정답입니다. 본문 표현은 'turns an umbrella inside out'입니다.",
+            "오답입니다. 'around'는 '주위로/빙글빙글'라는 뜻으로, 정답 'inside out'와 의미가 다릅니다.",
+            "오답입니다. 'over'는 '넘어/위로'라는 뜻으로, 정답 'inside out'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 1",
+          "question": "Very fast wind can lift a ______ off a house.",
+          "choices": [
+            "tree",
+            "kite",
+            "flag",
+            "roof"
+          ],
+          "answer": 3,
+          "hint": "📖 문제 뜻: 매우 빠른 바람은 집에서 ______을 들어 올릴 수 있습니다.",
+          "passage": "Wind Blows!\nWind is moving air.\nWe can't see the wind.\nBut we can see what the wind does.\nWind makes flags flutter.\nWind holds kites in the sky.\nWind shakes leaves on trees.\nStrong wind turns an umbrella inside out.\nVery fast wind can lift a roof off a house.",
+          "rationales": [
+            "오답입니다. 'tree'는 '나무'라는 뜻으로, 정답 'roof'와 의미가 다릅니다.",
+            "오답입니다. 'kite'는 '연'라는 뜻으로, 정답 'roof'와 의미가 다릅니다.",
+            "오답입니다. 'flag'는 '깃발'라는 뜻으로, 정답 'roof'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'lift a roof off a house'라고 되어 있습니다."
+          ]
+        },
+        {
+          "section": "Reading 2",
+          "question": "Why can't Fisherman fish?",
+          "choices": [
+            "It is raining.",
+            "Wind blows too strong.",
+            "The fish are gone.",
+            "He is sleepy."
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 어부는 왜 낚시를 할 수 없나요?",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'It is raining.'는 '비가 오고 있다'라는 뜻으로, 정답 'Wind blows too strong.'와 의미가 다릅니다.",
+            "정답입니다. 본문에 바람이 너무 세게 불어서 어부가 낚시를 할 수 없다고 되어 있습니다.",
+            "오답입니다. 'The fish are gone.'는 '물고기가 사라졌다'라는 뜻으로, 정답 'Wind blows too strong.'와 의미가 다릅니다.",
+            "오답입니다. 'He is sleepy.'는 '그는 졸리다'라는 뜻으로, 정답 'Wind blows too strong.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 2",
+          "question": "Where does Fisherman put Wind?",
+          "choices": [
+            "In a boat",
+            "In a house",
+            "In a hole",
+            "In the sea"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 어부는 바람을 어디에 넣나요?",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'In a boat'는 '배 안에'라는 뜻으로, 정답 'In a hole'와 의미가 다릅니다.",
+            "오답입니다. 'In a house'는 '집 안에'라는 뜻으로, 정답 'In a hole'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'He puts Wind in a hole.'라고 되어 있습니다.",
+            "오답입니다. 'In the sea'는 '바다 안에'라는 뜻으로, 정답 'In a hole'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 2",
+          "question": "What happens when Wind doesn't blow?",
+          "choices": [
+            "Fisherman catches many fish.",
+            "It snows.",
+            "The weather gets cold.",
+            "The fish swim away."
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 바람이 불지 않으면 무슨 일이 일어나나요?",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "정답입니다. 바람이 불지 않자 어부가 많은 물고기를 잡습니다.",
+            "오답입니다. 'It snows.'는 '눈이 온다'라는 뜻으로, 정답 'Fisherman catches many fish.'와 의미가 다릅니다.",
+            "오답입니다. 'The weather gets cold.'는 '날씨가 추워진다'라는 뜻으로, 정답 'Fisherman catches many fish.'와 의미가 다릅니다.",
+            "오답입니다. 'The fish swim away.'는 '물고기들이 헤엄쳐 간다'라는 뜻으로, 정답 'Fisherman catches many fish.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 2",
+          "question": "What is the weather like later?",
+          "choices": [
+            "Too cold",
+            "Too windy",
+            "Too hot",
+            "Too rainy"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 나중에 날씨는 어떠한가요?",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'Too cold'는 '너무 춥다'라는 뜻으로, 정답 'Too hot'와 의미가 다릅니다.",
+            "오답입니다. 'Too windy'는 '너무 바람이 분다'라는 뜻으로, 정답 'Too hot'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'The weather is too hot.'라고 되어 있습니다.",
+            "오답입니다. 'Too rainy'는 '비가 너무 많이 온다'라는 뜻으로, 정답 'Too hot'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading 2",
+          "question": "What does Wind forget?",
+          "choices": [
+            "His umbrella",
+            "His boat",
+            "His promise",
+            "His fish"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 바람은 무엇을 잊어버리나요?",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'His umbrella'는 '그의 우산'라는 뜻으로, 정답 'His promise'와 의미가 다릅니다.",
+            "오답입니다. 'His boat'는 '그의 배'라는 뜻으로, 정답 'His promise'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'Wind forgets his promise.'라고 되어 있습니다.",
+            "오답입니다. 'His fish'는 '그의 물고기'라는 뜻으로, 정답 'His promise'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "What's the weather like outside?",
+          "choices": [
+            "It's windy.",
+            "Put on your jacket.",
+            "I arrive soon.",
+            "It's a kite."
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 밖의 날씨가 어때요?",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 날씨를 묻는 질문에는 'It's windy.'처럼 날씨 상태로 답합니다.",
+            "오답입니다. 'Put on your jacket.'는 '재킷을 입어라'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다.",
+            "오답입니다. 'I arrive soon.'는 '나는 곧 도착해요'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다.",
+            "오답입니다. 'It's a kite.'는 '그것은 연이에요'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "How do you know it's windy?",
+          "choices": [
+            "I wear my boots.",
+            "The leaves on the trees are shaking.",
+            "It is sunny.",
+            "I see fish."
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 바람이 부는 것을 어떻게 알 수 있나요?",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'I wear my boots.'는 '나는 부츠를 신어요'라는 뜻으로, 정답 'The leaves on the trees are shaking.'와 의미가 다릅니다.",
+            "정답입니다. 나뭇잎이 흔들리는 것은 바람이 부는 증거가 됩니다.",
+            "오답입니다. 'It is sunny.'는 '날씨가 맑아요'라는 뜻으로, 정답 'The leaves on the trees are shaking.'와 의미가 다릅니다.",
+            "오답입니다. 'I see fish.'는 '나는 물고기를 봐요'라는 뜻으로, 정답 'The leaves on the trees are shaking.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "A-choo! It's very cold.",
+          "choices": [
+            "I told you to wear your jacket.",
+            "It's windy.",
+            "Let's fly kites.",
+            "I like jogging."
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 에취! 너무 추워요.",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 추울 때는 재킷을 입으라는 말이 자연스럽습니다.",
+            "오답입니다. 'It's windy.'는 '바람이 불어요'라는 뜻으로, 정답 'I told you to wear your jacket.'와 의미가 다릅니다.",
+            "오답입니다. 'Let's fly kites.'는 '연을 날리자'라는 뜻으로, 정답 'I told you to wear your jacket.'와 의미가 다릅니다.",
+            "오답입니다. 'I like jogging.'는 '나는 조깅을 좋아해요'라는 뜻으로, 정답 'I told you to wear your jacket.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "Can you see the wind?",
+          "choices": [
+            "Yes, I can.",
+            "No, but I can feel it.",
+            "It is cloudy.",
+            "I promise."
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 바람을 볼 수 있나요?",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'Yes, I can.'는 '네, 볼 수 있어요'라는 뜻으로, 정답 'No, but I can feel it.'와 의미가 다릅니다.",
+            "정답입니다. 바람은 볼 수 없지만 느낄 수 있으므로 이 답이 맞습니다.",
+            "오답입니다. 'It is cloudy.'는 '날씨가 흐려요'라는 뜻으로, 정답 'No, but I can feel it.'와 의미가 다릅니다.",
+            "오답입니다. 'I promise.'는 '나는 약속해요'라는 뜻으로, 정답 'No, but I can feel it.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "What activities can we enjoy when it's windy?",
+          "choices": [
+            "Windsurfing",
+            "Sleeping",
+            "Reading",
+            "Fishing"
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 바람이 부는 날에 우리는 어떤 활동을 즐길 수 있나요?",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 윈드서핑은 바람을 이용해 즐기는 활동입니다.",
+            "오답입니다. 'Sleeping'는 '잠자기'라는 뜻으로, 정답 'Windsurfing'와 의미가 다릅니다.",
+            "오답입니다. 'Reading'는 '독서'라는 뜻으로, 정답 'Windsurfing'와 의미가 다릅니다.",
+            "오답입니다. 'Fishing'는 '낚시'라는 뜻으로, 정답 'Windsurfing'와 의미가 다릅니다."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set-b",
+      "title": "SET B",
+      "description": "Vocabulary 5 · Reading 5 · Speaking 5",
+      "questions": [
+        {
+          "section": "Vocabulary",
+          "question": "with a lot of wind",
+          "choices": [
+            "rainy",
+            "windy",
+            "sunny",
+            "cloudy"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 바람이 많이 있는",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'rainy'는 '비 오는'라는 뜻으로, 정답 'windy'와 의미가 다릅니다.",
+            "정답입니다. 'windy'는 바람이 많이 부는 날씨를 뜻합니다.",
+            "오답입니다. 'sunny'는 '맑은'라는 뜻으로, 정답 'windy'와 의미가 다릅니다.",
+            "오답입니다. 'cloudy'는 '흐린'라는 뜻으로, 정답 'windy'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to move something quickly back and forth",
+          "choices": [
+            "shake",
+            "hold",
+            "lift",
+            "catch"
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 무언가를 앞뒤로 빠르게 움직이다",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 'shake'는 빠르게 흔들다는 뜻입니다.",
+            "오답입니다. 'hold'는 '잡다/유지하다'라는 뜻으로, 정답 'shake'와 의미가 다릅니다.",
+            "오답입니다. 'lift'는 '들어 올리다'라는 뜻으로, 정답 'shake'와 의미가 다릅니다.",
+            "오답입니다. 'catch'는 '잡다'라는 뜻으로, 정답 'shake'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "a person who catches fish for a living",
+          "choices": [
+            "shark",
+            "fisherman",
+            "whale",
+            "crab"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 생계를 위해 물고기를 잡는 사람",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'shark'는 '상어'라는 뜻으로, 정답 'fisherman'와 의미가 다릅니다.",
+            "정답입니다. 'fisherman'은 물고기를 잡는 일을 하는 사람입니다.",
+            "오답입니다. 'whale'는 '고래'라는 뜻으로, 정답 'fisherman'와 의미가 다릅니다.",
+            "오답입니다. 'crab'는 '게'라는 뜻으로, 정답 'fisherman'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to stop living",
+          "choices": [
+            "happen",
+            "forget",
+            "die",
+            "enjoy"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 사는 것을 멈추다",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'happen'는 '일어나다'라는 뜻으로, 정답 'die'와 의미가 다릅니다.",
+            "오답입니다. 'forget'는 '잊다'라는 뜻으로, 정답 'die'와 의미가 다릅니다.",
+            "정답입니다. 'die'는 생명이 멈추다는 뜻입니다.",
+            "오답입니다. 'enjoy'는 '즐기다'라는 뜻으로, 정답 'die'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to pass as if time moves forward",
+          "choices": [
+            "promise",
+            "go by",
+            "catch",
+            "blow"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 시간이 앞으로 움직이는 것처럼 지나가다",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'promise'는 '약속하다/약속'라는 뜻으로, 정답 'go by'와 의미가 다릅니다.",
+            "정답입니다. 'go by'는 시간이 지나가다는 뜻입니다.",
+            "오답입니다. 'catch'는 '잡다'라는 뜻으로, 정답 'go by'와 의미가 다릅니다.",
+            "오답입니다. 'blow'는 '불다'라는 뜻으로, 정답 'go by'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "We can't see the wind, but we can see ______.",
+          "choices": [
+            "clouds",
+            "birds",
+            "what the wind does",
+            "houses"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 우리는 바람을 볼 수 없지만 ______을 볼 수 있습니다.",
+          "passage": "Wind Blows!\nWind is moving air.\nWe can't see the wind.\nBut we can see what the wind does.\nWind makes flags flutter.\nWind holds kites in the sky.\nWind shakes leaves on trees.\nStrong wind turns an umbrella inside out.\nVery fast wind can lift a roof off a house.",
+          "rationales": [
+            "오답입니다. 'clouds'는 '구름'라는 뜻으로, 정답 'what the wind does'와 의미가 다릅니다.",
+            "오답입니다. 'birds'는 '새'라는 뜻으로, 정답 'what the wind does'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'we can see what the wind does'라고 되어 있습니다.",
+            "오답입니다. 'houses'는 '집'라는 뜻으로, 정답 'what the wind does'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Wind shakes ______.",
+          "choices": [
+            "roofs",
+            "kites",
+            "leaves",
+            "flags"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 바람은 ______을 흔듭니다.",
+          "passage": "Wind Blows!\nWind is moving air.\nWe can't see the wind.\nBut we can see what the wind does.\nWind makes flags flutter.\nWind holds kites in the sky.\nWind shakes leaves on trees.\nStrong wind turns an umbrella inside out.\nVery fast wind can lift a roof off a house.",
+          "rationales": [
+            "오답입니다. 'roofs'는 'roofs'라는 뜻으로, 정답 'leaves'와 의미가 다릅니다.",
+            "오답입니다. 'kites'는 'kites'라는 뜻으로, 정답 'leaves'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'Wind shakes leaves on trees.'라고 되어 있습니다.",
+            "오답입니다. 'flags'는 '깃발'라는 뜻으로, 정답 'leaves'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Fisherman catches many ______.",
+          "choices": [
+            "whales",
+            "fish",
+            "crabs",
+            "sharks"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 어부는 많은 ______을 잡습니다.",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'whales'는 '고래'라는 뜻으로, 정답 'fish'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'Fisherman catches many fish.'라고 되어 있습니다.",
+            "오답입니다. 'crabs'는 '게'라는 뜻으로, 정답 'fish'와 의미가 다릅니다.",
+            "오답입니다. 'sharks'는 '상어'라는 뜻으로, 정답 'fish'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Wind promises to make ______ wind.",
+          "choices": [
+            "hot",
+            "gentle",
+            "rainy",
+            "snowy"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 바람은 ______ 바람을 만들겠다고 약속합니다.",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'hot'는 '더운'라는 뜻으로, 정답 'gentle'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'Wind promises to make gentle wind.'라고 되어 있습니다.",
+            "오답입니다. 'rainy'는 '비 오는'라는 뜻으로, 정답 'gentle'와 의미가 다릅니다.",
+            "오답입니다. 'snowy'는 '눈 오는'라는 뜻으로, 정답 'gentle'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Wind forgets his ______.",
+          "choices": [
+            "weather",
+            "promise",
+            "activity",
+            "umbrella"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 바람은 자신의 ______을 잊어버립니다.",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'weather'는 '날씨'라는 뜻으로, 정답 'promise'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'Wind forgets his promise.'라고 되어 있습니다.",
+            "오답입니다. 'activity'는 '활동'라는 뜻으로, 정답 'promise'와 의미가 다릅니다.",
+            "오답입니다. 'umbrella'는 '우산'라는 뜻으로, 정답 'promise'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "What's the weather like outside?",
+          "choices": [
+            "It's cloudy.",
+            "It's windy.",
+            "It's fish.",
+            "It's jacket."
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 밖의 날씨가 어때요?",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'It's cloudy.'는 '흐려요'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다.",
+            "정답입니다. 날씨를 묻는 말에는 'It's windy.'처럼 날씨 표현으로 답합니다.",
+            "오답입니다. 'It's fish.'는 '물고기예요'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다.",
+            "오답입니다. 'It's jacket.'는 '재킷이에요'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "How do you know it's windy?",
+          "choices": [
+            "The waves are hitting.",
+            "The leaves are shaking.",
+            "The fish are swimming.",
+            "The roof is lifting."
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 바람이 부는 것을 어떻게 알 수 있나요?",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'The waves are hitting.'는 '파도가 부딪치고 있어요'라는 뜻으로, 정답 'The leaves are shaking.'와 의미가 다릅니다.",
+            "정답입니다. 나뭇잎이 흔들리면 바람이 부는 것을 알 수 있습니다.",
+            "오답입니다. 'The fish are swimming.'는 '물고기가 헤엄치고 있어요'라는 뜻으로, 정답 'The leaves are shaking.'와 의미가 다릅니다.",
+            "오답입니다. 'The roof is lifting.'는 '지붕이 들리고 있어요'라는 뜻으로, 정답 'The leaves are shaking.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "A-choo! It's very cold.",
+          "choices": [
+            "Wear your jacket.",
+            "Fly a kite.",
+            "Catch fish.",
+            "Shake leaves."
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 에취! 너무 추워요.",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 추울 때는 재킷을 입으라는 조언이 가장 자연스럽습니다.",
+            "오답입니다. 'Fly a kite.'는 '연을 날려라'라는 뜻으로, 정답 'Wear your jacket.'와 의미가 다릅니다.",
+            "오답입니다. 'Catch fish.'는 '물고기를 잡아라'라는 뜻으로, 정답 'Wear your jacket.'와 의미가 다릅니다.",
+            "오답입니다. 'Shake leaves.'는 '나뭇잎을 흔들어라'라는 뜻으로, 정답 'Wear your jacket.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "What can flutter?",
+          "choices": [
+            "Flags",
+            "Roofs",
+            "Holes",
+            "Fish"
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 무엇이 펄럭일 수 있나요?",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 깃발은 바람에 펄럭일 수 있습니다.",
+            "오답입니다. 'Roofs'는 '지붕'라는 뜻으로, 정답 'Flags'와 의미가 다릅니다.",
+            "오답입니다. 'Holes'는 '구멍'라는 뜻으로, 정답 'Flags'와 의미가 다릅니다.",
+            "오답입니다. 'Fish'는 '물고기'라는 뜻으로, 정답 'Flags'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "What can very fast wind lift?",
+          "choices": [
+            "A kite",
+            "A tree",
+            "A roof",
+            "A crab"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 매우 빠른 바람은 무엇을 들어 올릴 수 있나요?",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'A kite'는 '연'라는 뜻으로, 정답 'A roof'와 의미가 다릅니다.",
+            "오답입니다. 'A tree'는 '나무'라는 뜻으로, 정답 'A roof'와 의미가 다릅니다.",
+            "정답입니다. 본문에 매우 빠른 바람이 지붕을 들어 올릴 수 있다고 되어 있습니다.",
+            "오답입니다. 'A crab'는 '게'라는 뜻으로, 정답 'A roof'와 의미가 다릅니다."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set-c",
+      "title": "SET C",
+      "description": "Vocabulary 5 · Reading 5 · Speaking 5",
+      "questions": [
+        {
+          "section": "Vocabulary",
+          "question": "an object used for protection from rain and sun",
+          "choices": [
+            "kite",
+            "scarf",
+            "umbrella",
+            "mitten"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 비와 햇빛으로부터 보호하기 위해 사용하는 물건",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'kite'는 '연'라는 뜻으로, 정답 'umbrella'와 의미가 다릅니다.",
+            "오답입니다. 'scarf'는 '목도리'라는 뜻으로, 정답 'umbrella'와 의미가 다릅니다.",
+            "정답입니다. 'umbrella'는 비와 햇빛을 막는 우산입니다.",
+            "오답입니다. 'mitten'는 '벙어리장갑'라는 뜻으로, 정답 'umbrella'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to remove something from a thing or place",
+          "choices": [
+            "forget",
+            "take out",
+            "happen",
+            "promise"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 어떤 물건이나 장소에서 무언가를 꺼내다",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'forget'는 '잊다'라는 뜻으로, 정답 'take out'와 의미가 다릅니다.",
+            "정답입니다. 'take out'은 어떤 곳에서 꺼내다는 뜻입니다.",
+            "오답입니다. 'happen'는 '일어나다'라는 뜻으로, 정답 'take out'와 의미가 다릅니다.",
+            "오답입니다. 'promise'는 '약속하다/약속'라는 뜻으로, 정답 'take out'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "calm, kind and careful",
+          "choices": [
+            "windy",
+            "gentle",
+            "strong",
+            "weak"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 차분하고, 친절하고, 조심스러운",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'windy'는 '바람이 많이 부는'라는 뜻으로, 정답 'gentle'와 의미가 다릅니다.",
+            "정답입니다. 'gentle'은 부드럽고 조심스러운 성질을 뜻합니다.",
+            "오답입니다. 'strong'는 '강한'라는 뜻으로, 정답 'gentle'와 의미가 다릅니다.",
+            "오답입니다. 'weak'는 '약한'라는 뜻으로, 정답 'gentle'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to not remember information",
+          "choices": [
+            "forget",
+            "catch",
+            "enjoy",
+            "arrive"
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 정보를 기억하지 못하다",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 'forget'은 기억하지 못하고 잊다는 뜻입니다.",
+            "오답입니다. 'catch'는 '잡다'라는 뜻으로, 정답 'forget'와 의미가 다릅니다.",
+            "오답입니다. 'enjoy'는 '즐기다'라는 뜻으로, 정답 'forget'와 의미가 다릅니다.",
+            "오답입니다. 'arrive'는 '도착하다'라는 뜻으로, 정답 'forget'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Vocabulary",
+          "question": "to get hold of something",
+          "choices": [
+            "catch",
+            "lift",
+            "flutter",
+            "shake"
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 무언가를 붙잡다",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 'catch'는 잡다라는 뜻입니다.",
+            "오답입니다. 'lift'는 '들어 올리다'라는 뜻으로, 정답 'catch'와 의미가 다릅니다.",
+            "오답입니다. 'flutter'는 '펄럭이다'라는 뜻으로, 정답 'catch'와 의미가 다릅니다.",
+            "오답입니다. 'shake'는 '흔들다'라는 뜻으로, 정답 'catch'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Wind makes flags ______.",
+          "choices": [
+            "catch",
+            "flutter",
+            "enjoy",
+            "forget"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 바람은 깃발을 ______하게 만듭니다.",
+          "passage": "Wind Blows!\nWind is moving air.\nWe can't see the wind.\nBut we can see what the wind does.\nWind makes flags flutter.\nWind holds kites in the sky.\nWind shakes leaves on trees.\nStrong wind turns an umbrella inside out.\nVery fast wind can lift a roof off a house.",
+          "rationales": [
+            "오답입니다. 'catch'는 '잡다'라는 뜻으로, 정답 'flutter'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'Wind makes flags flutter.'라고 되어 있습니다.",
+            "오답입니다. 'enjoy'는 '즐기다'라는 뜻으로, 정답 'flutter'와 의미가 다릅니다.",
+            "오답입니다. 'forget'는 '잊다'라는 뜻으로, 정답 'flutter'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Fisherman takes Wind out of the ______.",
+          "choices": [
+            "boat",
+            "sea",
+            "hole",
+            "roof"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 어부는 바람을 ______에서 꺼냅니다.",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'boat'는 '배'라는 뜻으로, 정답 'hole'와 의미가 다릅니다.",
+            "오답입니다. 'sea'는 '바다'라는 뜻으로, 정답 'hole'와 의미가 다릅니다.",
+            "정답입니다. 본문에 어부가 구멍에서 바람을 꺼낸다고 되어 있습니다.",
+            "오답입니다. 'roof'는 '지붕'라는 뜻으로, 정답 'hole'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Bad things happen because ______.",
+          "choices": [
+            "the weather is too hot",
+            "it is snowy",
+            "it is rainy",
+            "it is cloudy"
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 나쁜 일이 일어나는 이유는 ______ 때문입니다.",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "정답입니다. 본문에서 날씨가 너무 더워지고 물고기가 죽기 시작합니다.",
+            "오답입니다. 'it is snowy'는 '눈이 온다'라는 뜻으로, 정답 'the weather is too hot'와 의미가 다릅니다.",
+            "오답입니다. 'it is rainy'는 '비가 온다'라는 뜻으로, 정답 'the weather is too hot'와 의미가 다릅니다.",
+            "오답입니다. 'it is cloudy'는 '흐리다'라는 뜻으로, 정답 'the weather is too hot'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Fish begin to ______.",
+          "choices": [
+            "catch",
+            "forget",
+            "die",
+            "enjoy"
+          ],
+          "answer": 2,
+          "hint": "📖 문제 뜻: 물고기들이 ______하기 시작합니다.",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'catch'는 '잡다'라는 뜻으로, 정답 'die'와 의미가 다릅니다.",
+            "오답입니다. 'forget'는 '잊다'라는 뜻으로, 정답 'die'와 의미가 다릅니다.",
+            "정답입니다. 본문에 'The fish begin to die.'라고 되어 있습니다.",
+            "오답입니다. 'enjoy'는 '즐기다'라는 뜻으로, 정답 'die'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Reading",
+          "question": "Which sentence is TRUE?",
+          "choices": [
+            "Wind keeps every promise.",
+            "Fisherman catches fish at first.",
+            "We can see the wind.",
+            "Sometimes we feel strong wind."
+          ],
+          "answer": 3,
+          "hint": "📖 문제 뜻: 어느 문장이 사실인가요?",
+          "passage": "Fisherman and Wind\nWind blows too strong.\nFisherman cannot fish.\nHe goes to see Wind.\nHe puts Wind in a hole.\nNow, Wind doesn't blow.\nFisherman catches many fish.\nDays go by.\nBad things happen.\nThe weather is too hot.\nThe fish begin to die.\nFisherman goes to see Wind.\nWind promises to make gentle wind.\nFisherman takes Wind out of the hole.\nBut Wind forgets his promise.\nSo sometimes, we feel strong wind.",
+          "rationales": [
+            "오답입니다. 'Wind keeps every promise.'는 '바람은 모든 약속을 지킨다'라는 뜻으로, 정답 'Sometimes we feel strong wind.'와 의미가 다릅니다.",
+            "오답입니다. 'Fisherman catches fish at first.'는 '어부는 처음에 물고기를 잡는다'라는 뜻으로, 정답 'Sometimes we feel strong wind.'와 의미가 다릅니다.",
+            "오답입니다. 'We can see the wind.'는 '우리는 바람을 볼 수 있다'라는 뜻으로, 정답 'Sometimes we feel strong wind.'와 의미가 다릅니다.",
+            "정답입니다. 본문 마지막에 가끔 우리는 강한 바람을 느낀다고 되어 있습니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "What's the weather like outside?",
+          "choices": [
+            "It's snowy.",
+            "It's windy.",
+            "It's whale.",
+            "It's flag."
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 밖의 날씨가 어때요?",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'It's snowy.'는 '눈이 와요'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다.",
+            "정답입니다. 날씨를 묻는 말에는 'It's windy.'가 자연스럽습니다.",
+            "오답입니다. 'It's whale.'는 '고래예요'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다.",
+            "오답입니다. 'It's flag.'는 '깃발이에요'라는 뜻으로, 정답 'It's windy.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "How do you know it's windy?",
+          "choices": [
+            "The pinwheels are spinning.",
+            "The fish are sleeping.",
+            "The hole is big.",
+            "The roof is strong."
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 바람이 부는 것을 어떻게 알 수 있나요?",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 바람개비가 돌면 바람이 부는 것을 알 수 있습니다.",
+            "오답입니다. 'The fish are sleeping.'는 '물고기가 자고 있어요'라는 뜻으로, 정답 'The pinwheels are spinning.'와 의미가 다릅니다.",
+            "오답입니다. 'The hole is big.'는 '구멍이 커요'라는 뜻으로, 정답 'The pinwheels are spinning.'와 의미가 다릅니다.",
+            "오답입니다. 'The roof is strong.'는 '지붕이 튼튼해요'라는 뜻으로, 정답 'The pinwheels are spinning.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "A-choo! It's very cold.",
+          "choices": [
+            "Put on your jacket.",
+            "Go fishing.",
+            "Lift the roof.",
+            "Shake the umbrella."
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 에취! 너무 추워요.",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 추울 때는 재킷을 입으라는 말이 알맞습니다.",
+            "오답입니다. 'Go fishing.'는 '낚시하러 가라'라는 뜻으로, 정답 'Put on your jacket.'와 의미가 다릅니다.",
+            "오답입니다. 'Lift the roof.'는 '지붕을 들어 올려라'라는 뜻으로, 정답 'Put on your jacket.'와 의미가 다릅니다.",
+            "오답입니다. 'Shake the umbrella.'는 '우산을 흔들어라'라는 뜻으로, 정답 'Put on your jacket.'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "What can we enjoy on a windy day?",
+          "choices": [
+            "Windsurfing",
+            "Sleeping",
+            "Studying",
+            "Shopping"
+          ],
+          "answer": 0,
+          "hint": "📖 문제 뜻: 바람 부는 날에 우리는 무엇을 즐길 수 있나요?",
+          "passage": "",
+          "rationales": [
+            "정답입니다. 윈드서핑은 바람을 활용하는 활동입니다.",
+            "오답입니다. 'Sleeping'는 '잠자기'라는 뜻으로, 정답 'Windsurfing'와 의미가 다릅니다.",
+            "오답입니다. 'Studying'는 '공부하기'라는 뜻으로, 정답 'Windsurfing'와 의미가 다릅니다.",
+            "오답입니다. 'Shopping'는 '쇼핑'라는 뜻으로, 정답 'Windsurfing'와 의미가 다릅니다."
+          ]
+        },
+        {
+          "section": "Speaking",
+          "question": "What flies in the sky?",
+          "choices": [
+            "Roofs",
+            "Kites",
+            "Fish",
+            "Holes"
+          ],
+          "answer": 1,
+          "hint": "📖 문제 뜻: 무엇이 하늘을 날아다니나요?",
+          "passage": "",
+          "rationales": [
+            "오답입니다. 'Roofs'는 '지붕'라는 뜻으로, 정답 'Kites'와 의미가 다릅니다.",
+            "정답입니다. 연은 하늘을 날 수 있습니다.",
+            "오답입니다. 'Fish'는 '물고기'라는 뜻으로, 정답 'Kites'와 의미가 다릅니다.",
+            "오답입니다. 'Holes'는 '구멍'라는 뜻으로, 정답 'Kites'와 의미가 다릅니다."
+          ]
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <script>
+    const raw = document.getElementById('quiz-data').textContent;
+    const DATA = JSON.parse(raw);
+    const state = {
+      lessonIndex: 0,
+      qIndex: 0,
+      answered: false,
+      selected: null,
+      responses: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const app = $('app');
+    const sidebar = $('sidebar');
+    const overlay = $('overlay');
+    const content = $('content');
+    const letters = ['①','②','③','④'];
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
+    }
+
+    function highlightQuestion(text) {
+      return escapeHTML(text).replace(/_{2,}/g, '<span class="keyword-blue">________</span>');
+    }
+
+    const memoryStore = {};
+    function storageKey(lessonId) { return `wind_quiz_score_${lessonId}`; }
+    function getSavedScore(lessonId) {
+      const key = storageKey(lessonId);
+      try {
+        const raw = window.localStorage ? localStorage.getItem(key) : null;
+        if (raw) return JSON.parse(raw);
+      } catch(e) {}
+      try {
+        const raw = window.sessionStorage ? sessionStorage.getItem(key) : null;
+        if (raw) return JSON.parse(raw);
+      } catch(e) {}
+      return memoryStore[key] || null;
+    }
+    function setSavedScore(lessonId, payload) {
+      const key = storageKey(lessonId);
+      memoryStore[key] = payload;
+      try { if (window.localStorage) localStorage.setItem(key, JSON.stringify(payload)); return; } catch(e) {}
+      try { if (window.sessionStorage) sessionStorage.setItem(key, JSON.stringify(payload)); } catch(e) {}
+    }
+
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    function initKakao() {
+      const key = DATA.kakaoJsKey;
+      if (!window.Kakao || !key || key === 'YOUR_KAKAO_JAVASCRIPT_KEY') return false;
+      try {
+        if (!Kakao.isInitialized()) Kakao.init(key);
+        return Kakao.isInitialized();
+      } catch (e) { return false; }
+    }
+
+    function isHttpUrl(url) {
+      return /^https?:\/\//i.test(url || '');
+    }
+
+    function baseShareUrl() {
+      const configured = (DATA.publicUrl || '').trim();
+      if (configured && isHttpUrl(configured)) return configured.split('#')[0];
+      return window.location.href.split('#')[0];
+    }
+
+    function currentUrl() {
+      return baseShareUrl() + '#lesson=' + encodeURIComponent(DATA.lessons[state.lessonIndex].id);
+    }
+
+    function isDeployReadyUrl() {
+      const url = currentUrl();
+      return isHttpUrl(url) && location.protocol !== 'file:' && !url.includes('sandbox:/') && !url.includes('/mnt/data/');
+    }
+
+    function updateEnvStatus() {
+      const box = $('envStatus');
+      if (!box) return;
+      const key = DATA.kakaoJsKey;
+      const hasKey = !!key && key !== 'YOUR_KAKAO_JAVASCRIPT_KEY';
+      const httpsReady = isDeployReadyUrl();
+      if (httpsReady && hasKey) {
+        box.className = 'status-box ok';
+        box.innerHTML = '<strong>공유 준비 상태:</strong> HTTPS 주소와 카카오 앱 키가 설정되어 있습니다. 단, 카카오디벨로퍼스의 JavaScript SDK 도메인과 제품 링크 웹 도메인 등록까지 완료되어야 합니다.';
+      } else {
+        const issues = [];
+        if (!httpsReady) issues.push('실제 HTTPS 배포 URL 필요');
+        if (!hasKey) issues.push('카카오 JavaScript 앱 키 입력 필요');
+        box.className = 'status-box warn';
+        box.innerHTML = '<strong>공유 준비 필요:</strong> ' + issues.join(' / ') + '. 현재 상태에서는 카카오톡 공유 버튼 대신 링크 복사·QR 테스트를 우선 사용하세요.';
+      }
+    }
+
+    function renderLessons() {
+      $('appTitle').textContent = DATA.title;
+      $('appSubtitle').textContent = DATA.subtitle;
+      const list = $('lessonList');
+      list.innerHTML = '';
+      DATA.lessons.forEach((lesson, idx) => {
+        const saved = getSavedScore(lesson.id);
+        const scoreText = saved ? `${saved.score}/${saved.total}` : '미완료';
+        const btn = document.createElement('button');
+        btn.className = 'lesson-btn' + (idx === state.lessonIndex ? ' active' : '');
+        btn.innerHTML = `
+          <div class="lesson-title"><span>${escapeHTML(lesson.title)}</span><span class="score-pill">${escapeHTML(scoreText)}</span></div>
+          <div class="lesson-desc">${escapeHTML(lesson.description)}</div>
+        `;
+        btn.addEventListener('click', () => selectLesson(idx));
+        list.appendChild(btn);
+      });
+    }
+
+    function selectLesson(idx) {
+      state.lessonIndex = idx;
+      state.qIndex = 0;
+      state.answered = false;
+      state.selected = null;
+      state.responses = [];
+      sidebar.classList.remove('open');
+      overlay.classList.remove('show');
+      renderLessons();
+      renderQuiz();
+    }
+
+    function updateHeader() {
+      const lesson = DATA.lessons[state.lessonIndex];
+      const total = lesson.questions.length;
+      const current = Math.min(state.qIndex + 1, total);
+      $('lessonTitle').textContent = lesson.title;
+      $('lessonDesc').textContent = lesson.description;
+      $('progressText').textContent = state.qIndex >= total ? `완료 / ${total}` : `${current} / ${total}`;
+      const pct = state.qIndex >= total ? 100 : Math.round((state.qIndex / total) * 100);
+      $('progressBar').style.width = `${pct}%`;
+    }
+
+    function renderQuiz() {
+      updateHeader();
+      const lesson = DATA.lessons[state.lessonIndex];
+      const question = lesson.questions[state.qIndex];
+      if (!question) return renderResult();
+
+      const passageHTML = question.passage ? `<div class="passage">${escapeHTML(question.passage)}</div>` : '';
+      content.innerHTML = `
+        <article class="quiz-card">
+          <div class="meta-row">
+            <span class="badge">${escapeHTML(question.section)}</span>
+            <span class="counter">문항 ${state.qIndex + 1}</span>
+          </div>
+          ${passageHTML}
+          <div class="question">${highlightQuestion(question.question)}</div>
+          <div class="options" id="options">
+            ${question.choices.map((c, i) => `<button class="option" data-index="${i}"><span>${letters[i]}</span> ${escapeHTML(c)}</button>`).join('')}
+          </div>
+          <div class="hint-box" id="hintBox">${escapeHTML(question.hint)}</div>
+          <div class="rationales" id="rationales"></div>
+          <div class="tools">
+            <button class="secondary-btn" id="hintBtn">💡 힌트 보기</button>
+            <button class="primary-btn" id="nextBtn" disabled>다음 문제</button>
+          </div>
+        </article>
+      `;
+
+      document.querySelectorAll('.option').forEach(btn => {
+        btn.addEventListener('click', () => choose(Number(btn.dataset.index)));
+      });
+      $('hintBtn').addEventListener('click', toggleHint);
+      $('nextBtn').addEventListener('click', nextQuestion);
+      $('progressBar').style.width = `${Math.round(((state.qIndex) / lesson.questions.length) * 100)}%`;
+    }
+
+    function toggleHint() {
+      const box = $('hintBox');
+      box.classList.toggle('show');
+      $('hintBtn').textContent = box.classList.contains('show') ? '💡 힌트 숨기기' : '💡 힌트 보기';
+    }
+
+    function choose(index) {
+      if (state.answered) return;
+      const lesson = DATA.lessons[state.lessonIndex];
+      const q = lesson.questions[state.qIndex];
+      state.answered = true;
+      state.selected = index;
+      const correct = index === q.answer;
+      state.responses.push({
+        question: q.question,
+        section: q.section,
+        selected: index,
+        selectedText: q.choices[index],
+        correctAnswer: q.answer,
+        correctText: q.choices[q.answer],
+        correct
+      });
+
+      document.querySelectorAll('.option').forEach(btn => {
+        const i = Number(btn.dataset.index);
+        btn.disabled = true;
+        if (i === q.answer) btn.classList.add('correct');
+        if (i === index && i !== q.answer) btn.classList.add('wrong');
+      });
+
+      renderRationales(q, index);
+      $('nextBtn').disabled = false;
+      $('progressBar').style.width = `${Math.round(((state.qIndex + 1) / lesson.questions.length) * 100)}%`;
+    }
+
+    function renderRationales(q, selected) {
+      const wrap = $('rationales');
+      wrap.innerHTML = q.rationales.map((r, i) => {
+        const cls = i === q.answer ? 'good' : (i === selected ? 'bad selected' : '');
+        return `<div class="rationale ${cls}"><strong>${letters[i]} ${escapeHTML(q.choices[i])}</strong><div>${escapeHTML(r)}</div></div>`;
+      }).join('');
+      wrap.classList.add('show');
+    }
+
+    function nextQuestion() {
+      const lesson = DATA.lessons[state.lessonIndex];
+      state.qIndex += 1;
+      state.answered = false;
+      state.selected = null;
+      if (state.qIndex >= lesson.questions.length) renderResult();
+      else renderQuiz();
+    }
+
+    function renderResult() {
+      const lesson = DATA.lessons[state.lessonIndex];
+      const total = lesson.questions.length;
+      const score = state.responses.filter(r => r.correct).length;
+      const pct = Math.round((score / total) * 100);
+      setSavedScore(lesson.id, {score, total, pct, savedAt: new Date().toISOString()});
+      renderLessons();
+      updateHeader();
+      $('progressBar').style.width = '100%';
+      content.innerHTML = `
+        <article class="result-card">
+          <span class="badge">결과 화면</span>
+          <h2>${escapeHTML(lesson.title)} 완료</h2>
+          <div class="result-score">${score} / ${total}</div>
+          <p><strong>정답률:</strong> ${pct}%</p>
+          <div class="tools">
+            <button class="primary-btn" id="retryBtn">다시 풀기</button>
+            <button class="secondary-btn" id="nextLessonBtn">다음 SET</button>
+          </div>
+          <div class="review-list">
+            ${state.responses.map((r, i) => `
+              <div class="review-item">
+                <strong>${i + 1}. [${escapeHTML(r.section)}] ${escapeHTML(r.question)}</strong>
+                <div>${r.correct ? '<span class="review-ok">정답</span>' : '<span class="review-no">오답</span>'} · 선택: ${escapeHTML(r.selectedText)} · 정답: ${escapeHTML(r.correctText)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </article>
+      `;
+      $('retryBtn').addEventListener('click', () => selectLesson(state.lessonIndex));
+      $('nextLessonBtn').addEventListener('click', () => selectLesson((state.lessonIndex + 1) % DATA.lessons.length));
+    }
+
+    async function copyLink() {
+      const url = currentUrl();
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const area = document.createElement('textarea');
+          area.value = url;
+          area.setAttribute('readonly', 'readonly');
+          area.style.position = 'fixed';
+          area.style.left = '-9999px';
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          document.body.removeChild(area);
+        }
+        $('shareOutput').textContent = '링크가 복사되었습니다: ' + url;
+        toast('링크 복사 완료');
+      } catch (e) {
+        $('shareOutput').textContent = '복사가 제한되었습니다. 아래 주소를 직접 복사하세요: ' + url;
+      }
+    }
+
+    async function makeTinyUrl() {
+      const url = currentUrl();
+      if (!isDeployReadyUrl()) {
+        $('shareOutput').textContent = 'TinyURL은 로컬 파일이나 ChatGPT 임시 파일이 아니라 배포된 http/https 주소에서 사용할 수 있습니다.';
+        return;
+      }
+      try {
+        const res = await fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(url));
+        if (!res.ok) throw new Error('TinyURL request failed');
+        const tiny = await res.text();
+        $('shareOutput').innerHTML = '단축 링크: <strong>' + escapeHTML(tiny) + '</strong>';
+        await navigator.clipboard.writeText(tiny);
+        toast('TinyURL 생성 및 복사 완료');
+      } catch (e) {
+        $('shareOutput').textContent = 'TinyURL 생성이 브라우저 정책 또는 네트워크 환경으로 제한되었습니다. 링크 복사를 사용하세요.';
+      }
+    }
+
+    function showQR() {
+      const url = currentUrl();
+      $('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(url);
+      $('qrBox').classList.toggle('show');
+      $('shareOutput').textContent = 'QR 코드 스캔 시 현재 SET 화면으로 이동합니다.';
+    }
+
+    function shareKakao() {
+      const url = currentUrl();
+      if (!isDeployReadyUrl()) {
+        $('shareOutput').textContent = '카카오톡 공유는 실제 HTTPS 배포 주소에서만 안정적으로 작동합니다. 현재 주소는 카카오톡 공유용으로 적합하지 않아 링크 복사로 대체합니다: ' + url;
+        copyLink();
+        return;
+      }
+      if (!initKakao()) {
+        $('shareOutput').textContent = '카카오톡 공유를 사용하려면 DATA.kakaoJsKey에 실제 JavaScript 앱 키를 넣고, 카카오디벨로퍼스에서 JavaScript SDK 도메인과 제품 링크 웹 도메인을 등록해야 합니다. 링크 복사로 대체합니다.';
+        copyLink();
+        return;
+      }
+      try {
+        Kakao.Share.sendDefault({
+          objectType: 'text',
+          text: DATA.title + ' | ' + DATA.lessons[state.lessonIndex].title + '\n실시간 클릭형 영어 퀴즈를 풀어보세요.',
+          link: {
+            mobileWebUrl: url,
+            webUrl: url
+          }
+        });
+      } catch (e) {
+        console.error(e);
+        $('shareOutput').textContent = '카카오톡 공유 호출 실패: 앱 키, 등록 도메인, 제품 링크 웹 도메인, HTTPS 배포 여부를 확인하세요. 오류 내용은 브라우저 콘솔에서 확인할 수 있습니다.';
+      }
+    }
+
+    function bindGlobalEvents() {
+      $('menuBtn').addEventListener('click', () => { sidebar.classList.add('open'); overlay.classList.add('show'); });
+      overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('show'); });
+      $('themeBtn').addEventListener('click', () => {
+        const dark = app.getAttribute('data-theme') === 'dark';
+        app.setAttribute('data-theme', dark ? 'light' : 'dark');
+        $('themeBtn').textContent = dark ? '🌙 다크모드' : '☀️ 라이트모드';
+      });
+      $('shareToggleBtn').addEventListener('click', () => { $('sharePanel').classList.toggle('show'); updateEnvStatus(); });
+      $('copyBtn').addEventListener('click', copyLink);
+      $('tinyBtn').addEventListener('click', makeTinyUrl);
+      $('qrBtn').addEventListener('click', showQR);
+      $('kakaoBtn').addEventListener('click', shareKakao);
+    }
+
+    function routeByHash() {
+      const hash = new URLSearchParams(location.hash.replace('#',''));
+      const id = hash.get('lesson');
+      const idx = DATA.lessons.findIndex(l => l.id === id);
+      if (idx >= 0) state.lessonIndex = idx;
+    }
+
+    window.addEventListener('hashchange', () => { routeByHash(); selectLesson(state.lessonIndex); });
+    routeByHash();
+    renderLessons();
+    renderQuiz();
+    bindGlobalEvents();
+    updateEnvStatus();
+  </script>
+</body>
+</html>

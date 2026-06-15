@@ -1,0 +1,21 @@
+목표: 이 저장소의 영어 인터랙티브 퀴즈를 카카오톡에서 링크 클릭 시 바로 열리는 HTTPS 웹페이지로 배포한다.
+
+작업 기준:
+1. 현재 저장소는 정적 HTML 퀴즈 프로젝트다.
+2. index.html, build.mjs, package.json, vercel.json, netlify.toml, .github/workflows/pages.yml 파일을 유지한다.
+3. 퀴즈 기능은 수정하지 않는다. 특히 실시간 클릭 채점, 힌트 토글, 결과 화면, QR, 링크 복사, TinyURL 기능을 훼손하지 않는다.
+4. 우선 Vercel 배포를 기준으로 진행한다. Vercel이 연결되어 있지 않으면 GitHub Pages 배포로 진행한다.
+5. 배포 후 생성된 HTTPS 주소를 PUBLIC_URL 환경변수 또는 GitHub Actions Repository Variable PUBLIC_URL에 반영한다.
+6. 카카오톡 공유 버튼까지 활성화하려면 KAKAO_JS_KEY 환경변수 또는 GitHub Secret KAKAO_JS_KEY에 카카오 JavaScript 앱 키를 넣는다. 키가 없으면 카카오 버튼은 링크 복사 대체 안내로 동작하도록 유지한다.
+7. 배포 완료 후 다음을 점검한다.
+   - 모바일 카카오톡 인앱브라우저에서 URL 클릭 시 퀴즈 첫 화면이 바로 열리는지
+   - SET A/B/C 선택이 되는지
+   - 정답 클릭 즉시 초록/빨강 피드백이 나오는지
+   - 결과 화면과 점수 저장이 되는지
+   - 링크 복사와 QR 코드가 HTTPS 배포 주소 기준으로 생성되는지
+
+실행 요청:
+- 필요한 파일 구조를 점검하고 오류가 있으면 수정한다.
+- npm run build를 실행해 dist/index.html이 생성되는지 확인한다.
+- 정적 사이트로 배포한다.
+- 최종 배포 URL과 테스트 결과를 알려준다.
